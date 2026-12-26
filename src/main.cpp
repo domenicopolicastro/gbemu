@@ -9,6 +9,7 @@
 
 bool isLogoValid(const std::vector<uint8_t>& rom);
 bool isHeaderChecksumValid(const std::vector<uint8_t>& rom);
+void renderFrame (SDL_Renderer* renderer, SDL_Texture* texture, const FrameBuffer& frame);
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -101,12 +102,26 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    SDL_Texture* texture = SDL_CreateTexture(
+        renderer, 
+        SDL_PIXELFORMAT_ARGB8888,
+        SDL_TEXTUREACCESS_STREAMING,
+        width,
+        height
+    );
+
+    if (texture == nullptr) {
+        std::printf("SDL_CreateTexture error: %s\n", SDL_GetError());
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+
 
     bool running = true;
     while (running) {
-        SDL_SetRenderDrawColor(renderer, 100, 150, 100, 255);
-        SDL_RenderClear(renderer);
-        SDL_RenderPresent(renderer);
+        renderFrame(renderer, texture, frame);
 
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -117,6 +132,7 @@ int main(int argc, char* argv[]) {
         SDL_Delay(10);
     }
 
+    SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
@@ -144,4 +160,34 @@ bool isHeaderChecksumValid(const std::vector<uint8_t>& rom) {
         checksum = checksum - rom[i] - 1;
     }
     return checksum == rom[0x014D];
+}
+
+void renderFrame (SDL_Renderer* renderer, SDL_Texture* texture, const FrameBuffer& frame) {
+    constexpr Uint32 palette [] = {
+        0xFFFFFFFF, 0xFFAAAAAA, 0xFF555555, 0xFF000000
+    };
+
+    void* pixels = nullptr;
+    int pitch = 0;
+
+    if (SDL_LockTexture(texture, nullptr, &pixels, &pitch) != 0) {
+        SDL_Log("SDL_LockTexture: %s", SDL_GetError());
+        return;
+    }
+
+    auto* bytes = static_cast<Uint8*>(pixels);
+    for (std::size_t y = 0; y < frame.size(); ++y) {
+        auto* row = reinterpret_cast<Uint32*>(bytes + y * pitch);
+        
+        for (std::size_t x = 0; x < frame[y].size(); ++x) {
+            row[x] = palette[frame[y][x]];
+        }
+    }
+    SDL_UnlockTexture(texture);
+    if (SDL_RenderClear(renderer) != 0 || SDL_RenderCopy(renderer, texture, nullptr, nullptr) != 0 ) {
+        SDL_Log("Rendering failed: %s", SDL_GetError());
+        return;
+    }
+    SDL_RenderPresent(renderer);
+    
 }
