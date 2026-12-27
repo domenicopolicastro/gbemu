@@ -2,6 +2,22 @@
 
 #include "Ppu.h"
 
+Ppu::Ppu(){
+    std::array<uint8_t, 16> tileData = {
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33
+    };
+    bgp = 0xE4;
+    drawBackgroundTile(decodedTile(tileData), 76, 68);
+
+}
+
 bool Ppu::tick(int cycles) {
     if ((lcdc & 0b10000000) == 0) return false;
     lineDots += cycles;
@@ -50,7 +66,7 @@ DecodedTile Ppu::decodedTile(const std::array<uint8_t, 16>& tileData) const {
     DecodedTile decoded {};
     uint8_t x = 0;
     uint8_t row = 0;
-    for (int i = 0; i < tileData.size(); i=i+2) {
+    for (size_t i = 0; i < tileData.size(); i=i+2) {
         row = i / 2;
         while (x < 8) {
             decoded[row][x] = decodeTilePixel(tileData[i], tileData[i+1], x);
