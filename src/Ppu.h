@@ -23,6 +23,7 @@ class Ppu {
 
         void drawBackgroundTile(const DecodedTile & tile, int screenX, int screenY);
 
+        void renderScanline();
 
     public:
         Ppu();

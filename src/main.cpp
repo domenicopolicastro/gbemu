@@ -120,11 +120,19 @@ int main(int argc, char* argv[]) {
 
 
     bool running = true;
+    bus.write(0xFF47, 0x1B);
     while (running) {
         renderFrame(renderer, texture, frame);
+        bus.tick(456);
 
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_KEYDOWN &&
+                event.key.keysym.sym == SDLK_SPACE &&
+                event.key.repeat == 0) {
+                if (bus.read(0xFF47) != 0x1B) bus.write(0xFF47, 0x1B);
+                else bus.write(0xFF47, 0xE4);
+            }
             if (event.type == SDL_QUIT) {
                 running = false;
             }

@@ -23,6 +23,7 @@ bool Ppu::tick(int cycles) {
     lineDots += cycles;
     if (lineDots >= 456) { 
         lineDots -= 456;
+        renderScanline();
         ly++;
         if (ly == 154) ly = 0;
         if(ly == 144) return true;
@@ -105,4 +106,23 @@ void Ppu::drawBackgroundTile(const DecodedTile & tile, int screenX, int screenY)
 
 const FrameBuffer& Ppu::getFrameBuffer() const{
     return frameBuffer;
+}
+
+void Ppu::renderScanline() {
+    std::array<uint8_t, 16> tileData = {
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33,
+        0x55, 0x33
+    };
+
+    if (ly < 68 || ly > 75) return;
+    const auto tile = decodedTile(tileData);
+    for (int x=0; x<8; x++) {
+        frameBuffer[ly][76 + x] = backgroundShade(tile[ly - 68][x]);
+    }
 }
